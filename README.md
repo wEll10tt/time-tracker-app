@@ -245,7 +245,7 @@ Or double-click **Run Tests.bat**. The tests use an in-memory database and tempo
 | Settings tab: layout fits the window, and previously clipped controls display in full | Verified |
 | Updated application screenshots captured and published | Verified |
 | PDF export through Microsoft Word | Verified in the private working copy of the app (same export code) |
-| `Start Time Tracker.bat` / `Run Tests.bat` Python detection on a clean machine | **Not yet verified** |
+| `Start Time Tracker.bat` / `Run Tests.bat` Python detection on a clean machine | Verified on the project owner's Windows computer |
 
 The Tkinter window and PDF export aren't covered by automated tests. See [docs/testing.md](docs/testing.md).
 
