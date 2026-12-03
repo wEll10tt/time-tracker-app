@@ -37,7 +37,7 @@ An independent consultant billing a client by the hour kept time in a spreadshee
 
 The process was repetitive and easy to get slightly wrong: a missed row, a stale formula, or hours rounded differently in two places. Even small differences matter on an invoice someone else will check.
 
-**Goal:** capture time as the work happens, keep one reliable record, and produce the invoice and weekly report from that record in a couple of clicks, with totals that always agree.
+**Goal:** capture time as the work happens, keep one reliable record, and produce the invoice and weekly report from that record in a couple of clicks, calculated the same way everywhere.
 
 **Estimated time savings: about 20–30 minutes per week** of administrative work (logging, totaling, and preparing invoices and reports). *This is the author's estimate from personal use, not a measured result.*
 
@@ -185,7 +185,9 @@ All data lives in one local SQLite file, `data/timetracker.db`. Nothing is sent 
 
 ## Billing calculation methodology
 
-All hours and dollar math lives in [`tracker/billing.py`](tracker/billing.py). The timer totals, entry totals, invoice, weekly report and Excel export all use it, so they always agree.
+All hours and dollar math lives in [`tracker/billing.py`](tracker/billing.py). The timer totals, entry totals, invoice, weekly report and Excel export all use it, so the **calculation method is the same everywhere**. Screens that group entries the same way as the invoice (the Timer tab totals, the Entries footer and the Excel billing summary) show the same totals as an invoice for the same dates.
+
+**Weekly reports and invoices can differ slightly.** The method is the same, but the groupings aren't: a weekly report has one line per *category*, while an invoice has one line per *invoice line*, and several categories can share an invoice line (e.g. Administrative + Other → "Other, Admin, Etc."). Each line is rounded on its own, so adding up weekly reports can differ from the invoice for the same period by a few hundredths of an hour (a cent or two per line). Each document is internally consistent: its lines reconcile and its total is the sum of its lines.
 
 1. **Records are never rounded.** Entries keep exact elapsed minutes and their logged rate.
 2. **Group into lines.** A line is one category (weekly report) or one invoice line (invoice) **at one hourly rate**. If the rate changed during a period, that line appears once per rate, e.g. `Meeting ($40.00/hr)` and `Meeting ($45.00/hr)`.
@@ -219,12 +221,12 @@ Or double-click **Run Tests.bat**. The tests use an in-memory database and tempo
 | Area | What's checked |
 |---|---|
 | Rounding rules | Half-up to 2 decimals for hours and to the cent for amounts, including cases where half-even would differ; floating-point safety |
-| Worked example | Exact expected lines and totals; screen totals, weekly report and invoice all agree; elapsed reported separately from billable |
+| Worked example | Exact expected lines and totals; screen totals and the invoice agree, and so does the weekly report (no categories share an invoice line in this example); elapsed reported separately from billable |
 | Historical rates | A rate change partway through a period splits lines correctly; changing the setting leaves past entries untouched |
 | Randomized year | Seeded random entries across all categories, 3 rates and every billing period: every line reconciles, periods have no gaps or overlaps, and every entry is billed exactly once |
 | Generated files | The Word invoice, saved invoice record, weekly report and Excel billing summary all match the preview; no records change |
 
-**Result:** all 16 pass on Python 3.11, 3.12 and 3.13.
+**Result:** all 16 pass locally on the project owner's Windows computer, and on Python 3.11, 3.12 and 3.13 in the development environment.
 
 ### 2. Scripted end-to-end checks (run during development, not part of the suite)
 
@@ -235,12 +237,15 @@ Or double-click **Run Tests.bat**. The tests use an in-memory database and tempo
 
 | Check | Status |
 |---|---|
+| All 16 automated tests pass locally on Windows | Verified |
 | App starts and all four tabs display with demo data | Verified (see [Screenshots](#screenshots)) |
 | Running timer is restored when the app is reopened | Verified |
 | Timer tab totals match the weekly-report and invoice previews for the same dates | Verified (screenshots) |
-| Layout fix for clipped text on the Reports & Invoice and Settings tabs | **Not yet re-checked** |
+| Reports & Invoice tab: invoice note wraps to the panel width | Verified |
+| Settings tab: layout fits the window, and previously clipped controls display in full | Verified |
+| Updated application screenshots captured and published | Verified |
+| PDF export through Microsoft Word | Verified in the private working copy of the app (same export code) |
 | `Start Time Tracker.bat` / `Run Tests.bat` Python detection on a clean machine | **Not yet verified** |
-| PDF export through Microsoft Word | **Not yet verified** |
 
 The Tkinter window and PDF export aren't covered by automated tests. See [docs/testing.md](docs/testing.md).
 
@@ -252,7 +257,7 @@ This project was built through human-directed, AI-assisted development.
 
 - Defined the **functional requirements** and the **business rules**: billing periods and payment schedule, invoice line grouping, how hours are rounded, and how historical rates are handled.
 - Designed the **application workflows**: timer → entry → weekly report → invoice.
-- Set the **acceptance criteria**, e.g. every invoice line must reconcile (hours × rate = amount), every screen must show the same totals, and historical records must never change.
+- Set the **acceptance criteria**, e.g. every invoice line must reconcile (hours × rate = amount), every screen must use the same calculation method, and historical records must never change.
 - **Directed testing and defect fixing.** During acceptance testing I found that one screen's total hours differed from the invoice by 0.01 h, and identified it as a rounding inconsistency between screens. I approved the fix approach and set further requirements for it: keep line-level invoice rounding, put all billing math in one module, keep exact elapsed minutes untouched, label elapsed vs. billable time, handle historical rates, document the method, and add regression tests.
 - Reviewed the deliverables and directed preparation of this public version: removing personal and client data, adding fictional demo data, and writing documentation.
 
@@ -268,7 +273,7 @@ Every requirement, business rule and acceptance decision came from the project o
 - **No overlap detection.** The app doesn't warn if two entries overlap in time.
 - **Minute precision.** Times are recorded to the minute, and a single entry can't be longer than 24 hours.
 - **Invoices only cover hours.** No taxes, discounts, expenses or online payment links.
-- **Rounding across documents.** The weekly report rounds per category, while the invoice rounds per invoice line. When categories share an invoice line, adding up weekly reports can differ from the invoice by a cent or two.
+- **Weekly report vs. invoice totals.** The calculation method is the same, but weekly reports round per category and invoices round per invoice line. When categories share an invoice line, adding up weekly reports can differ from the invoice by a cent or two per line. See [Billing calculation methodology](#billing-calculation-methodology).
 - **UI not automatically tested.** The Tkinter window and PDF export are checked by hand.
 - **PDF needs Microsoft Word.** Without Word, only `.docx` files are produced.
 
