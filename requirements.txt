@@ -1,0 +1,15 @@
+# External packages needed by Time Tracker.
+# Install with:  python -m pip install -r requirements.txt
+#
+# Not listed because they ship with Python: tkinter (the window), sqlite3,
+# decimal, zipfile, ctypes. On Windows and macOS, the python.org and Anaconda
+# installers include tkinter. (Some Linux distributions package it separately,
+# e.g. "sudo apt install python3-tk".)
+
+# Required for Excel import/export and the Excel test.
+openpyxl>=3.0
+
+# Optional, Windows only: lets the app save PDF copies through Microsoft Word
+# (Word must be installed). Without it, everything else works and the PDF
+# option is skipped.
+pywin32>=300; sys_platform == "win32"
