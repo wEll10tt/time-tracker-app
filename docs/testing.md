@@ -37,6 +37,26 @@ Most tests run their results through `check_line_math`, which asserts that for e
 
 and that the total hours, amount and minutes equal the sums of the lines.
 
+## Manual and scripted verification
+
+Automated tests cover the billing logic and the generated files. Everything else was checked separately, and is listed here so it's clear which kind of check backs each claim.
+
+**Scripted end-to-end checks** (run during development, not part of the test suite):
+
+- On a fresh copy: database created, demo data loaded, then an invoice, weekly report and Excel export generated. The invoice total matched the on-screen totals.
+- After the billing logic was centralized, every past billing period in the original private database was recalculated with the old and new code. The results were identical.
+
+**Manual checks on Windows** (by the project owner):
+
+| Check | Status |
+|---|---|
+| App starts; Timer, Entries, Reports & Invoice and Settings tabs display with demo data | Verified (screenshots in `screenshots/`) |
+| Running timer is restored when the app is reopened | Verified |
+| Timer tab totals match the weekly-report and invoice previews for the same dates | Verified (screenshots) |
+| Layout fix for clipped text on the Reports & Invoice and Settings tabs | Not yet re-checked |
+| Launcher Python detection (`Start Time Tracker.bat`, `Run Tests.bat`) on a clean machine | Not yet verified |
+| PDF export through Microsoft Word | Not yet verified |
+
 ## Not covered by automated tests
 
 - The Tkinter window itself. Changes to `ui.py` are checked by hand: open each tab, then start and stop the timer, add, edit and delete an entry, and generate a report and an invoice.

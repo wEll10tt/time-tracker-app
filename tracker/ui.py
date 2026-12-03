@@ -436,8 +436,10 @@ class ReportsTab(ttk.Frame):
         fr.grid(row=4, column=0, columnspan=2, sticky="nsew", pady=4)
         iv.rowconfigure(4, weight=1)
         self.v_inote = tk.StringVar()
-        ttk.Label(iv, textvariable=self.v_inote, foreground="#777", justify="left").grid(
-            row=5, column=0, columnspan=2, sticky="w")
+        note = ttk.Label(iv, textvariable=self.v_inote, foreground="#777", justify="left", wraplength=440)
+        note.grid(row=5, column=0, columnspan=2, sticky="ew")
+        # re-wrap the note to whatever width the panel has, so it never runs off the edge
+        note.bind("<Configure>", lambda e: note.configure(wraplength=max(e.width - 4, 200)))
         ttk.Button(iv, text="Generate invoice", command=self.make_invoice).grid(row=6, column=1, sticky="e", pady=(8, 0))
 
         # ---- bottom
@@ -525,9 +527,9 @@ class ReportsTab(ttk.Frame):
         for l in summ["lines"]:
             t.insert("", "end", values=(l["name"], f"{l['hours']:.2f}", l["rate_text"], P.money(l["amount"])))
         t.insert("", "end", values=("TOTAL", f"{summ['total_hours']:.2f}", summ["rate"], P.money(summ["total_amount"])))
-        self.v_inote.set(f"Elapsed time: {P.fmt_hm(summ['total_minutes'])} ({summ['elapsed_hours']:.3f} h).  "
-                         "Each line's time is rounded once to 2 decimals;\n"
-                         "amount = billable h × rate. Lines come from each category's \"invoice line\" in Settings.")
+        self.v_inote.set(f"Elapsed time: {P.fmt_hm(summ['total_minutes'])} ({summ['elapsed_hours']:.3f} h). "
+                         "Billable h = each line's time rounded once to 2 decimals; amount = billable h × rate. "
+                         "Lines follow each category's \"invoice line\" in Settings.")
 
     def make_invoice(self):
         try:
@@ -583,7 +585,7 @@ SETTING_FIELDS = [
         ("weekly_file_name", "Weekly file name")]),
 ]
 HINTS = {
-    "invoice_due_days": "e.g. 15, 31  (each period ends on one of these days; 31 = month end)",
+    "invoice_due_days": "e.g. 15, 31  (31 = last day of the month)",
     "payment_days": "e.g. 20, 5  (in the same order as the due days)",
     "output_folder": "blank = the app's output folder",
     "invoice_file_name": "{name_nospace} {mm} {dd} {yy} {yyyy}",
@@ -603,9 +605,15 @@ class SettingsTab(ttk.Frame):
         left = ttk.Frame(self)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         left.columnconfigure(0, weight=1)
+        right = ttk.Frame(self)
+        right.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
+        right.columnconfigure(0, weight=1)
+        right.rowconfigure(0, weight=1)
         for gi, (title, fields) in enumerate(SETTING_FIELDS):
-            box = ttk.LabelFrame(left, text=title, padding=(10, 4))
-            box.grid(row=gi, column=0, sticky="ew", pady=(0, 6))
+            # "Files" sits in the right column (row 1) so the left column fits a 700 px window
+            parent, row = (right, 1) if title == "Files" else (left, gi)
+            box = ttk.LabelFrame(parent, text=title, padding=(10, 4))
+            box.grid(row=row, column=0, sticky="ew", pady=(8, 0) if parent is right else (0, 6))
             box.columnconfigure(1, weight=1)
             for fi, (key, label) in enumerate(fields):
                 ttk.Label(box, text=label).grid(row=fi * 2, column=0, sticky="w", padx=(0, 8), pady=1)
@@ -621,10 +629,6 @@ class SettingsTab(ttk.Frame):
                     ttk.Label(box, text=HINTS[key], foreground="#888", font=(FONT, 8)).grid(
                         row=fi * 2 + 1, column=1, sticky="w")
 
-        right = ttk.Frame(self)
-        right.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
-        right.columnconfigure(0, weight=1)
-        right.rowconfigure(0, weight=1)
         cbox = ttk.LabelFrame(right, text="Work categories", padding=10)
         cbox.grid(row=0, column=0, sticky="nsew")
         cbox.columnconfigure(0, weight=1)
@@ -633,7 +637,7 @@ class SettingsTab(ttk.Frame):
                   foreground="#777", wraplength=380).grid(row=0, column=0, columnspan=2, sticky="w")
         fr, self.ctree = make_tree(cbox, [
             ("name", "Category", 160, "w", True), ("line", "Invoice line", 150, "w", True),
-            ("on", "Shown", 55, "center", False)], height=10)
+            ("on", "Shown", 55, "center", False)], height=8)
         fr.grid(row=1, column=0, sticky="nsew", pady=6)
         self.ctree.bind("<Double-1>", lambda e: self.edit_cat())
         cb = ttk.Frame(cbox)
@@ -644,11 +648,11 @@ class SettingsTab(ttk.Frame):
             ttk.Button(cb, text=text, width=11, command=cmd).pack(pady=2)
 
         tools = ttk.LabelFrame(right, text="Data", padding=10)
-        tools.grid(row=1, column=0, sticky="ew", pady=(8, 0))
-        ttk.Button(tools, text="Import from Excel tracker…", command=self.import_excel).pack(side="left")
+        tools.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(tools, text="Import from Excel…", command=self.import_excel).pack(side="left")
         ttk.Button(tools, text="Open templates folder",
                    command=lambda: open_path(reports.TEMPLATE_DIR)).pack(side="left", padx=6)
-        ttk.Button(tools, text="Open data folder (backup)",
+        ttk.Button(tools, text="Open data folder",
                    command=lambda: open_path(db.DATA_DIR)).pack(side="left")
 
         save = ttk.Frame(self)
